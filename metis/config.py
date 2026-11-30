@@ -293,9 +293,8 @@ class RuntimeConfig(BaseSettings):
             if value:
                 return value
             logging.getLogger(__name__).error(
-                "api_key_env names %s but it is empty — falling back to the literal api_key, "
-                "which defaults to 'ollama' and will be refused by any real provider",
-                self.api_key_env)
+                "configured key environment variable is empty — falling back to the "
+                "literal slot value (defaults to ollama and will be refused by any real provider)")
         return self.api_key
 
     def api_key_env_set(self) -> bool:

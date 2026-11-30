@@ -150,8 +150,8 @@ def juror_seats(cfg: RuntimeConfig) -> List[JurorSeat]:
         fallback = juror.api_key or (cfg.resolved_api_key() if url == base_url else "")
         if juror.api_key_env and not resolve_api_key(juror.api_key_env):
             logger.error(
-                "jury: juror %s names api_key_env %s but it is empty — that seat will "
-                "abstain on every verdict", juror.model, juror.api_key_env,
+                "jury: juror %s has an empty key environment variable — that seat will "
+                "abstain on every verdict", juror.model,
             )
         slot = ModelSlot(
             name=f"juror_{i}",
