@@ -224,6 +224,11 @@ def create_provider(
             raise RuntimeError(
                 "Mock provider is test-only. Set allow_test_provider=true in test config."
             )
+        from metis.api.auth import is_production_mode
+        if config.production or is_production_mode():
+            # allow_test_provider in a config file must not be enough: a verifier that answers
+            # "[mock] ..." in production passes or fails paid work on canned text.
+            raise RuntimeError("Mock provider is refused in production mode, whatever allow_test_provider says.")
         from metis.models.mock_provider import MockProvider
         return MockProvider(slot)
 

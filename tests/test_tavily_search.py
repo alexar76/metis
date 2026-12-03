@@ -42,6 +42,7 @@ async def test_keyless_search_returns_cited_sources(monkeypatch):
     result = await tools.execute("web_search", " MCP tool discovery ")
 
     assert result.success
+    assert result.sources == [{"title": "MCP specification", "url": "https://modelcontextprotocol.io/specification"}]
     assert "MCP specification" in result.output
     assert "https://modelcontextprotocol.io/specification" in result.output
     assert "Injected link" not in result.output
@@ -79,12 +80,15 @@ async def test_keyless_search_uses_duckduckgo_on_temporary_failure(monkeypatch, 
     post = AsyncMock(side_effect=[
         httpx.Response(status, request=httpx.Request("POST", "https://api.tavily.com/search")),
         httpx.Response(200, request=httpx.Request("POST", fallback_url),
-                       text='<a class="result__snippet">A fallback result</a>'),
+                       text='<a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.org%2Fbus">Bus <b>schedule</b></a>'
+                            '<a class="result__a" href="javascript:void(0)">Invalid</a>'
+                            '<a class="result__snippet">A fallback result</a>'),
     ])
     monkeypatch.setattr(registry, "safe_post", post)
 
     result = await tools.execute("web_search", "Example")
 
+    assert result.sources == [{"url": "https://example.org/bus", "title": "Bus schedule"}]
     assert result.success and "DuckDuckGo" in result.output and "A fallback result" in result.output
     assert post.await_args.args == (fallback_url,)
     assert post.await_args.kwargs["headers"] == {"User-Agent": "metis/0.1"}
@@ -113,7 +117,9 @@ async def test_monitor_reports_tavily_outcome_without_search_content(monkeypatch
                        json={"results": []}),
         httpx.Response(429, request=httpx.Request("POST", registry.TavilySearchTool.url)),
         httpx.Response(200, request=httpx.Request("POST", "https://93.184.216.34/html/"),
-                       text='<a class="result__snippet">A fallback result</a>'),
+                       text='<a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.org%2Fbus">Bus <b>schedule</b></a>'
+                            '<a class="result__a" href="javascript:void(0)">Invalid</a>'
+                            '<a class="result__snippet">A fallback result</a>'),
     ])
     monkeypatch.setattr(registry, "safe_post", post)
     tools = configured_tool(monkeypatch)

@@ -10,9 +10,10 @@ import sys
 import tempfile
 import time
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from html.parser import HTMLParser
 from typing import Any, Callable
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import httpx
 from metis.economy.meter import get_current_meter
@@ -30,6 +31,7 @@ class ToolResult:
     output: str
     error: str = ""
     mcp_server: str | None = None
+    sources: list[dict[str, str]] = field(default_factory=list)
 
 
 def _child_rlimits() -> None:
@@ -150,6 +152,43 @@ class CodeInterpreterTool(Tool):
             return ToolResult(self.name, False, "", str(e))
 
 
+class _SearchLinks(HTMLParser):
+    """DuckDuckGo puts the display title and destination on a result__a anchor."""
+
+    def __init__(self):
+        super().__init__()
+        self.links = []
+        self.anchor = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "a":
+            return
+        attrs = dict(attrs)
+        self.anchor = None
+        if "result__a" not in (attrs.get("class") or "").split() or len(self.links) >= 5:
+            return
+        href = attrs.get("href") or ""
+        try:
+            parts = urlsplit(href)
+            if parts.hostname in ("duckduckgo.com", "html.duckduckgo.com") or not parts.netloc:
+                href = parse_qs(parts.query).get("uddg", [""])[0]
+            parts = urlsplit(href)
+            if (parts.scheme in ("https", "http") and parts.hostname and not parts.username
+                    and not parts.password and len(href) <= 2000 and not any(c.isspace() for c in href)):
+                self.anchor = {"url": href, "title": ""}
+        except ValueError:
+            pass
+
+    def handle_data(self, data):
+        if self.anchor is not None:
+            self.anchor["title"] = (self.anchor["title"] + data)[:240]
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self.anchor is not None:
+            self.links.append(self.anchor)
+            self.anchor = None
+
+
 class WebSearchTool(Tool):
     name = "web_search"
     description = "Search the web for current facts and information."
@@ -173,8 +212,10 @@ class WebSearchTool(Tool):
             )[:5]
             clean = [re.sub(r"<[^>]+>", "", s).strip() for s in snippets]
             output = "\n".join(f"- {s}" for s in clean if s) or "No results found."
+            parser = _SearchLinks()
+            parser.feed(r.text)
             wrapped = sanitize_tool_output(output)
-            return ToolResult(self.name, True, wrapped)
+            return ToolResult(self.name, True, wrapped, sources=parser.links)
         except Exception as e:
             return ToolResult(self.name, False, "", str(e))
 
@@ -201,7 +242,7 @@ class TavilySearchTool(Tool):
             return ToolResult(self.name, False, "", error)
         if not result.success:
             return ToolResult(self.name, False, "", error)
-        return ToolResult(self.name, True, "Search provider: DuckDuckGo (Tavily unavailable).\n" + result.output)
+        return ToolResult(self.name, True, "Search provider: DuckDuckGo (Tavily unavailable).\n" + result.output, sources=result.sources)
 
     async def run(self, input_text: str) -> ToolResult:
         query = input_text.strip()[:500]
@@ -223,6 +264,7 @@ class TavilySearchTool(Tool):
             if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
                 raise ValueError("Invalid Tavily response")
             sources = []
+            links = []
             for result in payload["results"][:5]:
                 if not isinstance(result, dict):
                     continue
@@ -240,9 +282,10 @@ class TavilySearchTool(Tool):
                 content = result.get("content")
                 title = " ".join(title[:240].split()) if isinstance(title, str) else ""
                 content = " ".join(content[:640].split()) if isinstance(content, str) else ""
+                links.append({"title": title or parsed.hostname, "url": url})
                 sources.append(f"- {title or parsed.hostname}\n  {url}\n  {content}")
             output = "\n".join(sources) or "No results found."
-            result = ToolResult(self.name, True, sanitize_tool_output(output))
+            result = ToolResult(self.name, True, sanitize_tool_output(output), sources=links)
             succeeded = True
             return result
         except httpx.HTTPStatusError as exc:
