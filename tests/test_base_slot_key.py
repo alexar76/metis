@@ -31,7 +31,7 @@ def test_an_empty_named_variable_says_so_and_falls_back(monkeypatch, caplog):
     c = _config(api_key="sk-pasted-in-yaml", api_key_env="SOME_PROVIDER_KEY")
     with caplog.at_level(logging.ERROR):
         assert c.resolved_api_key() == "sk-pasted-in-yaml"
-    assert "api_key_env" in caplog.text
+    assert "configured key environment variable is empty" in caplog.text
 
 
 def test_without_api_key_env_the_literal_is_used():
