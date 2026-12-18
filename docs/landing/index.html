@@ -66,6 +66,7 @@
   .chead b{font-size:13px;letter-spacing:.08em}
   .chead .sub{font-size:10px;color:var(--muted);margin-left:auto;letter-spacing:.05em}
   .chead .icn{margin-left:8px;color:var(--muted);font-size:16px;line-height:1}
+  #verifySource{color:var(--cyan);font-size:13px;padding:8px 14px;text-decoration:underline;text-underline-offset:3px}
   .clog{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:120px}
   .msg{font-size:13px;line-height:1.5;max-width:88%;padding:9px 12px;border-radius:12px;white-space:pre-wrap;word-break:break-word}
   .msg.u{align-self:flex-end;background:rgba(0,229,255,.14);border:1px solid rgba(0,229,255,.3)}
@@ -212,6 +213,7 @@
     <span class="chip" data-i18n="chip2">Explain multi-agent reasoning</span>
     <span class="chip" data-i18n="chip3">Why verify answers?</span>
   </div>
+  <a id="verifySource" href="https://modelmarket.dev/services/research/web-search?from=metis" target="_blank" rel="noreferrer">Find a source for a claim ↗</a>
   <div class="thumbs" id="thumbs"></div>
   <div class="cin">
     <input id="cinput" data-i18n-ph="ask_ph" placeholder="Ask Metis…  (or tap the mic)" autocomplete="off" />
@@ -634,6 +636,9 @@ function withLang(msgs){
 }
 function applyLang(){
   document.documentElement.lang = lang;
+  const verify = document.getElementById('verifySource');
+  verify.href = 'https://modelmarket.dev/services'+(lang==='en'?'':'/'+lang)+'/research/web-search?from=metis';
+  verify.textContent = ({en:'Find a source for a claim', ru:'Найти первоисточник', es:'Buscar una fuente', fr:'Retrouver une source', zh:'查找原始来源'})[lang]+' ↗';
   document.querySelectorAll('[data-i18n]').forEach(e=>{ const v=t(e.getAttribute('data-i18n')); if(v)e.textContent=v; });
   document.querySelectorAll('[data-i18n-ph]').forEach(e=>{ e.placeholder=t(e.getAttribute('data-i18n-ph')); });
   document.querySelectorAll('[data-i18n-title]').forEach(e=>{ e.title=t(e.getAttribute('data-i18n-title')); });
