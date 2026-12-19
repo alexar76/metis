@@ -637,7 +637,13 @@ function withLang(msgs){
 function applyLang(){
   document.documentElement.lang = lang;
   const verify = document.getElementById('verifySource');
-  verify.href = 'https://modelmarket.dev/services'+(lang==='en'?'':'/'+lang)+'/research/web-search?from=metis';
+  // Language → fixed address; the href is never assembled from stored or DOM text (CodeQL js/xss-through-dom, metis #3).
+  verify.href = ({en:'https://modelmarket.dev/services/research/web-search?from=metis',
+                  ru:'https://modelmarket.dev/services/ru/research/web-search?from=metis',
+                  es:'https://modelmarket.dev/services/es/research/web-search?from=metis',
+                  fr:'https://modelmarket.dev/services/fr/research/web-search?from=metis',
+                  zh:'https://modelmarket.dev/services/zh/research/web-search?from=metis'})[lang]
+                || 'https://modelmarket.dev/services/research/web-search?from=metis';
   verify.textContent = ({en:'Find a source for a claim', ru:'Найти первоисточник', es:'Buscar una fuente', fr:'Retrouver une source', zh:'查找原始来源'})[lang]+' ↗';
   document.querySelectorAll('[data-i18n]').forEach(e=>{ const v=t(e.getAttribute('data-i18n')); if(v)e.textContent=v; });
   document.querySelectorAll('[data-i18n-ph]').forEach(e=>{ e.placeholder=t(e.getAttribute('data-i18n-ph')); });
