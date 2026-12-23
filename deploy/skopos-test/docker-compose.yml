@@ -6,6 +6,15 @@ services:
     image: postgres:16-alpine
     container_name: metis-skopos-postgres
     restart: unless-stopped
+    # The log is the database's audit trail (postgres-harden.sh: DDL and connections) and grows about 130 MB a day.
+    # Without a limit it reached 8 GB in seven weeks (2026-12-23). Old parts are compressed: about 0.5 GB, a month.
+    # Never empty the file from outside: `docker logs --tail` then hangs until the container is recreated.
+    logging:
+      driver: json-file
+      options:
+        max-size: "200m"
+        max-file: "20"
+        compress: "true"
     env_file:
       - .env
     environment:

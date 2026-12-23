@@ -612,7 +612,7 @@ const I18N = {
   },
 };
 const SUP=['en','ru','es','fr','zh'];
-if(!SUP.includes(cfg.lang)){ const n=(navigator.language||'en').slice(0,2).toLowerCase(); cfg.lang=SUP.includes(n)?n:'en'; }
+if(!SUP.includes(cfg.lang)) cfg.lang='en';
 let lang=cfg.lang;
 const t = k => (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k;
 const idleStatus = () => t(MOBILE?'status_idle_mobile':'status_idle');
