@@ -7,9 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-27
+
 ### Security
 
 - Honor production mode from the API and coordinator runtime config on Bearer-protected routes, and honor production environment flags on the coordinator and worker. Production mode blocks keyless relay opt-ins on all three servers.
+- The warning about an empty `api_key_env` no longer names the environment variable.
+
+### Added
+
+- `web_search_provider: "tavily"` with `tavily_api_key`; without a key the DuckDuckGo search is the fallback. DuckDuckGo stays the default. Search results now carry their source links.
+- `metis.search_api`: a small keyless `/search` service for agents on the same private network (needs the `distributed` extra). Never publish its port.
+- A journal of model calls (`metis.models.usage`) with the MCP servers and tools whose content each call carried.
 
 ## [0.2.6] - 2026-10-28
 
