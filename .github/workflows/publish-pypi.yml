@@ -1,7 +1,7 @@
 name: Publish to PyPI
 
 # PyPI trusted publisher (recommended):
-#   project: aimarket-metis · owner: alexar76 · repo: metis · workflow: publish-pypi.yml
+#   project: aimarket-metis · owner: alexar76 · repo: metis · workflow: publish-pypi.yml · environment: release
 # https://pypi.org/manage/account/publishing/
 
 on:
